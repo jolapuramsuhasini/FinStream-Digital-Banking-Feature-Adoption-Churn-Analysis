@@ -2,7 +2,7 @@ FinStream: Digital Banking Feature Adoption & Churn Analysis
 Project Overview :-
              FinStream is a digital banking analytics project that focuses on understanding how customers use different banking features and what factors are related to customer churn. The main goal of this project is to analyze customer behavior, identify usage patterns, and predict customers who are likely to leave the platform.
 Project Objectives :-
-            The main objectives of this project are:
+The main objectives of this project are:
 * Analyze customer transactions and feature usage.
 * Understand customer retention and churn patterns.
 * Measure customer lifetime value (CLV).
@@ -10,16 +10,15 @@ Project Objectives :-
 * Identify the most popular banking features.
 * Create an interactive Power BI dashboard for business insights.
 Dataset :-
-          The project uses the following datasets:
+The project uses the following datasets:
 dim_customers.csv :-
              Contains customer information such as customer ID, age, gender, city, tier, income, join date, and churn status.
 fact_transactions.csv :-
               Contains all customer transaction details including transaction amount, transaction date, device type, and transaction status.
-
 fact_customer_metrics.csv :-
-                   Contains monthly customer performance metrics like login frequency, monthly revenue, CLV, churn risk score, and support tickets.
+              Contains monthly customer performance metrics like login frequency, monthly revenue, CLV, churn risk score, and support tickets.
 fact_feature_adoption.csv :-
-                Stores information about which banking features each customer adopted and activation details.
+              Stores information about which banking features each customer adopted and activation details.
 dim_features.csv :-
               Contains details about each digital banking feature such as feature name, category, description, and complexity.
  dim_date.csv :-
@@ -34,8 +33,7 @@ Technologies Used :-
 * Git & GitHub
 Project Workflow
 
- 1. Data Collection :-
-
+1. Data Collection :-
 Imported all CSV datasets into Python and SQL.
 2. Data Cleaning :-
 * Removed missing values.
@@ -43,7 +41,7 @@ Imported all CSV datasets into Python and SQL.
 * Fixed inconsistent values.
 * Checked duplicate records.
 
- 3. Exploratory Data Analysis (EDA)
+ 2. Exploratory Data Analysis (EDA)
 Analyzed customer behavior by :-
 * Customer segments
 * Transaction patterns
@@ -52,7 +50,7 @@ Analyzed customer behavior by :-
 * Revenue trends
 * Churn distribution
 
- 4. SQL Analysis :-
+ 3. SQL Analysis :-
 Used SQL queries to calculate:
 * Daily Active Users
 * Monthly Active Users
@@ -61,7 +59,7 @@ Used SQL queries to calculate:
 * Customer Churn Rate
 * Cohort Retention
 
- 5. Power BI Dashboard :-
+ 4. Power BI Dashboard :-
 Created an interactive dashboard with:
 * KPI Cards
 * Retention Heatmap
@@ -108,7 +106,6 @@ FinStream-Feature-Adoption-Churn-Analysis
 └── README.
 
 Conclusion :-
-          This project demonstrates how SQL, Python, Power BI can be used together to analyze customer behavior in digital banking.
-By studying transactions, feature adoption, and customer engagement, the project provides insights that can help improve customer retention and support better business decisions.
+          This project demonstrates how SQL, Python, Power BI can be used together to analyze customer behavior in digital banking.By studying transactions, feature adoption, and customer engagement, the project provides insights that can help improve customer retention and support better business decisions.
 
 

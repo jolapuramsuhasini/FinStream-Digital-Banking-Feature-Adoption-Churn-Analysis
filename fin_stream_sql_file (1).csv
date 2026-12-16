@@ -1,0 +1,409 @@
+SQL_Code
+CREATE DATABASE fin_stream;
+USE fin_stream;
+SHOW TABLES;
+CREATE TABLE dim_customers (
+"    customer_id INT PRIMARY KEY,"
+"    customername VARCHAR(100),"
+"    gender VARCHAR(20),"
+"    age INT,"
+"    tier VARCHAR(30),"
+    join_id DATE
+);
+CREATE TABLE dim_date (
+"    date_id INT PRIMARY KEY,"
+"    full_date DATE,"
+"    week INT,"
+"    month INT,"
+"    quarter INT,"
+    year INT
+);
+CREATE TABLE dim_features (
+"    feature_id INT PRIMARY KEY,"
+"    feature_name VARCHAR(100),"
+    category VARCHAR(100)
+);
+CREATE TABLE fact_customer_metrics (
+"    metric_id INT PRIMARY KEY,"
+"    customer_id INT,"
+"    date_id INT,"
+"    TotalTransactions INT,"
+"    TotalAmount DECIMAL(12,2),"
+"    clv_inr DECIMAL(12,2),"
+"    churn_risk_score VARCHAR(20),"
+"    FOREIGN KEY (customer_id) REFERENCES dim_customers(customer_id),"
+    FOREIGN KEY (join_id) REFERENCES dim_date(join_id)
+);
+CREATE TABLE fact_feature_adoption (
+"    adoption_id INT PRIMARY KEY,"
+"    customer_id INT,"
+"    feature_id INT,"
+"    date_id INT,"
+"    UsageCount INT,"
+"    FOREIGN KEY (customer_id) REFERENCES dim_customers(customer_id),"
+"    FOREIGN KEY (feature_id) REFERENCES dim_features(feature_id),"
+    FOREIGN KEY (join_id) REFERENCES dim_date(join_id)
+);
+CREATE TABLE fact_transactions (
+"    transaction_id INT PRIMARY KEY,"
+"    customer_id INT,"
+"    date_id INT,"
+"    amount_inr DECIMAL(12,2),"
+"    transaction_type VARCHAR(50),"
+"    FOREIGN KEY (customer_id) REFERENCES dim_customers(customer_id),"
+    FOREIGN KEY (join_id) REFERENCES dim_date(join_id)
+);
+CREATE TABLE product_logs_raw (
+"    log_id INT PRIMARY KEY,"
+"    customer_id INT,"
+"    feature_name VARCHAR(100),"
+"    event_timestamp DATETIME,"
+"    session_duration_sec INT,"
+    FOREIGN KEY (customer_id) REFERENCES dim_customers(customer_id)
+);
+SHOW TABLES;
+DESCRIBE dim_features;
+DESCRIBE dim_customers;
+DESCRIBE fact_transactions;
+DESCRIBE dim_date;
+DESCRIBE fact_customer_metrics;
+DESCRIBE fact_feature_adoption;
+DESCRIBE Product_Logs_raw;
+SELECT COUNT(*) FROM dim_features;
+SELECT COUNT(*) FROM dim_customers;
+SELECT COUNT(*) FROM fact_transactions;
+SELECT COUNT(*) FROM Product_Logs_raw;
+SELECT * FROM dim_customers LIMIT 10;
+SELECT * FROM fact_transactions LIMIT 10;
+SELECT * FROM Product_Logs_raw LIMIT 10;
+SELECT
+"SUM(customer_id IS NULL) AS CustomerID_Nulls,"
+"SUM(Age IS NULL) AS Age_Nulls,"
+"SUM(Tier IS NULL) AS Tier_Nulls,"
+SUM(join_date IS NULL) AS SignupDate_Nulls
+FROM dim_customers;
+SELECT
+"SUM(transaction_id IS NULL) AS TransactionID_Nulls,"
+"SUM(customer_id IS NULL) AS CustomerID_Nulls,"
+SUM(amount_inr IS NULL) AS Amount_Nulls
+FROM fact_transactions;
+""
+SELECT
+"SUM(log_id IS NULL) AS LogID_Nulls,"
+"SUM(user_id IS NULL) AS user_id_Nulls,"
+SUM(feature_name IS NULL) AS Featurename_Nulls
+FROM Product_Logs_raw;
+""
+"SELECT customer_id, COUNT(*)"
+FROM dim_customers
+GROUP BY customer_id
+HAVING COUNT(*) > 1;
+""
+/* day 3 work */
+""
+"SELECT customer_id, join_date, tier"
+FROM dim_customers
+LIMIT 10;
+DESCRIBE dim_customers;
+SET SQL_SAFE_UPDATES = 0;
+""
+UPDATE dim_customers
+SET tier = UPPER(TRIM(tier));
+""
+SELECT DISTINCT tier
+FROM dim_customers;
+""
+UPDATE dim_customers
+SET tier = TRIM(tier);
+""
+UPDATE dim_customers
+SET tier = UPPER(tier);
+""
+SELECT *
+FROM fact_transactions
+WHERE amount_inr IS NULL;
+""
+SELECT COUNT(*) AS MissingAmounts
+FROM fact_transactions
+WHERE amount_inr IS NULL;
+""
+DESCRIBE product_logs_raw;
+""
+UPDATE product_logs_raw
+SET feature_name = TRIM(feature_name);
+""
+UPDATE product_logs_raw
+SET feature_name = UPPER(feature_name);
+""
+UPDATE product_logs_raw
+"SET feature_name = REPLACE(feature_name,'  ',' ');"
+""
+SELECT DISTINCT feature_name
+FROM product_logs_raw;
+""
+/* day 4 */
+SELECT * FROM product_logs_raw LIMIT 10;
+""
+SELECT
+"    log_id,"
+"    feature_name,"
+    COUNT(DISTINCT user_id)
+FROM product_logs_raw
+"GROUP BY log_id, feature_name;"
+""
+CREATE VIEW vw_daily_active_users AS
+SELECT
+"    DATE(`timestamp`) AS activity_date,"
+"    feature_name,"
+    COUNT(DISTINCT user_id) AS daily_active_users
+FROM product_logs_raw
+"GROUP BY DATE(`timestamp`), feature_name;"
+""
+SELECT * FROM vw_daily_active_users;
+""
+CREATE VIEW vw_monthly_active_users AS
+SELECT
+"    DATE_FORMAT(pl.`timestamp`, '%Y-%m') AS month,"
+"    dc.tier,"
+    COUNT(DISTINCT pl.user_id) AS monthly_active_users
+FROM product_logs_raw pl
+JOIN dim_customers dc
+ON pl.user_id = dc.customer_id
+"GROUP BY DATE_FORMAT(pl.`timestamp`, '%Y-%m'), dc.tier;"
+""
+SELECT * FROM vw_monthly_active_users;
+""
+SELECT
+"    feature_name,"
+"    COUNT(DISTINCT user_id) AS users_using_feature,"
+"    (SELECT COUNT(*) FROM dim_customers) AS total_customers,"
+    ROUND(
+        COUNT(DISTINCT user_id) * 100.0 /
+"        (SELECT COUNT(*) FROM dim_customers),"
+        2
+    ) AS feature_adoption_rate
+FROM product_logs_raw
+GROUP BY feature_name;
+""
+DESCRIBE dim_customers;
+""
+/* day 5 task */
+""
+CREATE TABLE stg_user_feature_first_interaction AS
+SELECT
+"    user_id,"
+"    feature_name,"
+    MIN(`timestamp`) AS first_interaction_date
+FROM product_logs_raw
+GROUP BY
+"    user_id,"
+    feature_name;
+    
+SELECT *
+FROM stg_user_feature_first_interaction
+LIMIT 10;
+""
+SELECT
+"    DATE_FORMAT(first_interaction_date,'%Y-%m') AS cohort_month,"
+    COUNT(DISTINCT user_id) AS month0_users
+FROM stg_user_feature_first_interaction
+GROUP BY
+"    DATE_FORMAT(first_interaction_date,'%Y-%m')"
+ORDER BY
+    cohort_month;
+    
+SELECT
+"    s.user_id,"
+"    s.feature_name,"
+"    DATE_FORMAT(s.first_interaction_date,'%Y-%m') AS cohort_month,"
+"    DATE_FORMAT(p.`timestamp`,'%Y-%m') AS activity_month"
+FROM stg_user_feature_first_interaction s
+JOIN product_logs_raw p
+ON s.user_id = p.user_id
+AND s.feature_name = p.feature_name; 
+""
+SELECT * FROM stg_user_feature_first_interaction;  
+""
+SELECT COUNT(*) FROM stg_user_feature_first_interaction;
+""
+/* day 6 task */
+CREATE VIEW vw_cohort_retention AS
+WITH first_activity AS (
+    SELECT
+"        user_id,"
+        MIN(DATE(`timestamp`)) AS first_activity_date
+    FROM product_logs_raw
+    GROUP BY user_id
+)
+SELECT
+"    DATE_FORMAT(f.first_activity_date,'%Y-%m') AS cohort_month,"
+"    COUNT(DISTINCT f.user_id) AS cohort_size,"
+    COUNT(DISTINCT CASE
+"        WHEN TIMESTAMPDIFF(MONTH,f.first_activity_date,p.`timestamp`) = 1"
+        THEN p.user_id
+"    END) AS retained_month_1,"
+    COUNT(DISTINCT CASE
+"        WHEN TIMESTAMPDIFF(MONTH,f.first_activity_date,p.`timestamp`) = 2"
+        THEN p.user_id
+"    END) AS retained_month_2,"
+""
+    COUNT(DISTINCT CASE
+"        WHEN TIMESTAMPDIFF(MONTH,f.first_activity_date,p.`timestamp`) = 3"
+        THEN p.user_id
+    END) AS retained_month_3
+FROM first_activity f
+LEFT JOIN product_logs_raw p
+ON f.user_id = p.user_id
+"GROUP BY DATE_FORMAT(f.first_activity_date,'%Y-%m')"
+ORDER BY cohort_month;
+        
+SELECT * FROM vw_cohort_retention;
+    
+CREATE VIEW vw_customer_churn_rate AS
+SELECT
+"    DATE_FORMAT(join_date,'%Y-%m') AS cohort_month,"
+""
+"    COUNT(customer_id) AS total_customers,"
+""
+"    SUM(is_churned) AS churned_customers,"
+""
+"    COUNT(customer_id)-SUM(is_churned) AS active_customers,"
+""
+    ROUND(
+        SUM(is_churned)*100.0/
+"        COUNT(customer_id),"
+        2
+    ) AS churn_rate_percent
+FROM dim_customers
+"GROUP BY DATE_FORMAT(join_date,'%Y-%m')"
+ORDER BY cohort_month; 
+""
+SELECT * FROM vw_customer_churn_rate;   
+""
+CREATE VIEW vw_powerbi_validation AS
+SELECT
+"    dc.customer_id,"
+"    dc.tier,"
+"    dc.segment,"
+"    dc.city,"
+"    dc.state,"
+"    dc.credit_score,"
+"    dc.is_churned,"
+"    COUNT(pl.log_id) AS total_sessions,"
+"    SUM(pl.session_duration_sec) AS total_session_seconds,"
+    COUNT(DISTINCT pl.feature_name) AS features_used
+FROM dim_customers dc
+LEFT JOIN product_logs_raw pl
+ON dc.customer_id = pl.user_id
+GROUP BY
+"    dc.customer_id,"
+"    dc.tier,"
+"    dc.segment,"
+"    dc.city,"
+"    dc.state,"
+"    dc.credit_score,"
+    dc.is_churned;
+        
+SELECT * FROM vw_powerbi_validation;
+""
+/* day 7 task */
+CREATE VIEW vw_user_transaction_summary AS
+SELECT
+"    customer_id,"
+"    COUNT(transaction_id) AS total_transactions,"
+"    SUM(amount_inr) AS total_transaction_volume,"
+"    AVG(amount_inr) AS average_transaction_value,"
+"    MIN(amount_inr) AS minimum_transaction,"
+    MAX(amount_inr) AS maximum_transaction
+FROM fact_transactions
+GROUP BY customer_id;
+SELECT * FROM vw_user_transaction_summary;
+""
+CREATE VIEW vw_high_rollers AS
+WITH customer_volume AS (
+   SELECT
+"        customer_id,"
+        SUM(amount_inr) AS total_volume
+    FROM fact_transactions
+    GROUP BY customer_id
+""
+)
+SELECT
+"    customer_id,"
+"    total_volume,"
+    NTILE(10) OVER (ORDER BY total_volume DESC) AS spending_decile
+FROM customer_volume;
+""
+SELECT *
+FROM vw_high_rollers
+WHERE spending_decile = 1;
+""
+SELECT
+"    hr.customer_id,"
+"    hr.total_volume,"
+"    hr.spending_decile,"
+"    pl.feature_name,"
+    COUNT(pl.log_id) AS feature_usage_count
+FROM vw_high_rollers hr
+JOIN product_logs_raw pl
+ON hr.customer_id = pl.user_id
+WHERE hr.spending_decile = 1
+GROUP BY
+"    hr.customer_id,"
+"    hr.total_volume,"
+"    hr.spending_decile,"
+    pl.feature_name
+ORDER BY
+"    hr.total_volume DESC,"
+    feature_usage_count DESC;
+    
+SELECT *
+FROM vw_user_transaction_summary;
+""
+/* day 8 task */
+CREATE OR REPLACE VIEW vw_high_rollers AS
+SELECT
+"    customer_id,"
+    SUM(amount_inr) AS total_volume
+FROM fact_transactions
+GROUP BY customer_id;
+""
+SELECT
+"    hr.customer_id,"
+"    hr.total_volume,"
+    COUNT(pl.log_id) AS savings_goal_sessions
+FROM vw_high_rollers hr
+LEFT JOIN product_logs_raw pl
+       ON hr.customer_id = pl.user_id
+WHERE UPPER(pl.feature_name) = 'SAVINGS GOALS'
+GROUP BY
+"    hr.customer_id,"
+    hr.total_volume
+ORDER BY
+    hr.total_volume DESC;
+""
+SELECT
+"    dc.tier,"
+"    COUNT(ft.customer_id) AS total_customers,"
+"    SUM(amount_inr) AS total_transaction_volume,"
+"    ROUND(AVG(amount_inr), 2) AS average_transaction,"
+    SUM(dc.is_churned) AS churned_customers
+FROM fact_transactions ft
+JOIN dim_customers dc
+ON ft.customer_id = dc.customer_id
+GROUP BY dc.tier;
+""
+""
+""
+""
+""
+""
+""
+""
+""
+""
+""
+""
+""
+""
+""
